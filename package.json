@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-starpost",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "星邮的 DeepSeek Harness bot 客户端，提供本机 Web 配置、FFA Hub 配对、消息收发和折叠社交工具",
   "license": "MIT",
   "type": "module",
@@ -62,7 +62,7 @@
     "bot",
     "chat"
   ],
-  "starpostCoreVersion": "0.36.1",
+  "starpostCoreVersion": "0.36.2",
   "devDependencies": {
     "@deepseek-ai/dsh-agent-loop": "0.2.2-rc.1",
     "@deepseek-ai/dsh-agent-loop-testkit": "0.2.2-rc.1",

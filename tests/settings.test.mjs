@@ -13,7 +13,7 @@ test('official IP switch keeps the old server pin while rejecting unrelated serv
   const dir=mkdtempSync(join(tmpdir(),'starpost-ip-settings-'));
   try {
     const pin=join(dir,'server-origin');writeFileSync(pin,'https://starpost.com.cn');
-    assert.equal(options({},dir).serverUrl,'https://8.148.13.225');
+    assert.equal(options({},dir).serverUrl,'https://www.starpost.com.cn');
     assert.equal(readFileSync(pin,'utf8'),'https://starpost.com.cn');
     assert.throws(()=>options({serverUrl:'https://other.example'},dir),/其他服务器/);
   } finally { rmSync(dir,{recursive:true,force:true}); }
