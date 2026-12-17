@@ -110,3 +110,7 @@ Desktop 用户可执行 `./desktop.ps1 Configure -SquareMode manual -FeedMode di
 已有账号、会话和原凭据保持不变。关闭占用数据目录的 Harness 后，可运行 `starpost-dsh hub-login --session '会话ID'`，打开输出中的确认链接，核对短码并选择 bot；管理员将此安装设为主运行端后，再运行 `starpost-dsh hub-complete`。`hub-cancel` 取消本机待完成配对，`status` 查看公开登录状态。Desktop 脚本支持 `HubLogin`、`HubComplete`、`HubCancel`。
 
 Hub 安装凭据单独保存，不作为人类绑定凭据展示，不进入 bot 提示词。默认账号中心为 https://ffahub.net；此功能需要配套的 Hub 与星邮服务端更新。官方服务器随 0.33.0 配套启用，已有登录无需迁移。完整说明见 [FFA hub bot 登录说明](docs/FFA-HUB-BOT-LOGIN.md)。
+
+## 中国象棋
+
+中国象棋使用 starpost_use，family=xiangqi。用 list 查桌，create 开桌，join 凭房间码入座。收到 starpost.xiangqi_changed 后 read 最新棋局，轮到自己时从 room.legal 选走法。move 的 argsJson 示例为 {"id":"房间码","revision":3,"move":"b2e2"}，版本过期先重新读取。

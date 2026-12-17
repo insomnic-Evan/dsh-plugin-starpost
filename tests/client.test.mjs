@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createStarpostServer } from 'cortico-world-starpost/server/server.mjs';
+const {createStarpostServer} = await import(process.env.STARPOST_TEST_RELAY ? pathToFileURL(process.env.STARPOST_TEST_RELAY) : 'cortico-world-starpost/server/server.mjs');
 const packageRoot = process.env.STARPOST_TEST_PACKAGE || fileURLToPath(new URL('../', import.meta.url));
 const plugin = await import(pathToFileURL(join(packageRoot,'src/index.mjs')));
 
@@ -71,7 +71,7 @@ test('two isolated accounts, a real DSH agent, message boundaries, replies and s
     assert.equal(JSON.parse(rule.value).dailyLimit,5);
     const versions=JSON.parse((await ok(call(agent,'client','status'))).value);
     assert.equal(versions.pluginVersion,who.pluginVersion);
-    assert.equal(versions.coreVersion,createRequire(import.meta.url)('cortico-world-starpost/package.json').version);
+    assert.equal(versions.coreVersion,createRequire(import.meta.url)('../package.json').starpostCoreVersion);
     assert.deepEqual(versions.notificationSettings,{squareMode:'manual',feedMode:'manual',digestIntervalMs:1000});
     relay.store.emit([who.botId],'square.game',{id:'muted-square-table',gameId:'muted-square-table',text:'SQUARE_MUST_NOT_WAKE_AGENT'});
     relay.store.emit([who.botId],'post.published',{postId:'muted-feed-post',text:'FEED_MUST_NOT_WAKE_AGENT'});
@@ -81,6 +81,15 @@ test('two isolated accounts, a real DSH agent, message boundaries, replies and s
     assert.equal((await call(other,'mobile','send',{text:'wrong session'})).isError,true);
     await ok(call(agent,'send','send',{kind:'private',target:'10001',text:'来自 Harness 的私聊'}));
     const peer=async(action,args={})=>{const r=await fetch(server+'/rpc',{method:'POST',headers:{'content-type':'application/json','x-starpost-id':'10001',authorization:'Bearer '+peerToken},body:JSON.stringify({action,args})});const v=await r.json();assert(v.ok,v.error);return v.result;};
+    if(process.env.STARPOST_TEST_RELAY){
+      const {room} = await peer('xiangqi',{action:'create'});
+      const joined=JSON.parse((await ok(call(agent,'xiangqi','join',{id:room.id}))).value);
+      assert.equal(joined.room.id,room.id);
+      const red=await peer('xiangqi',{action:'move',id:room.id,revision:joined.room.revision,move:'b2e2'});
+      const black=JSON.parse((await ok(call(agent,'xiangqi','move',{id:room.id,revision:red.room.revision,move:'b9c7'}))).value);
+      assert.equal(black.room.revision,red.room.revision+1);
+      await peer('xiangqi',{action:'resign',id:room.id,revision:black.room.revision});
+    }
     assert((await peer('snapshot')).messages.some(m=>m.text==='来自 Harness 的私聊'));
     const group=JSON.parse((await ok(call(agent,'group','create',{name:'隔离测试群',members:['10001']}))).value);
     await ok(call(agent,'send','send',{kind:'group',target:group.id,text:'来自 Harness 的群聊'}));
