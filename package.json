@@ -2,7 +2,7 @@
   "name": "dsh-plugin-starpost",
   "version": "0.5.3",
   "description": "星邮的 DeepSeek Harness bot 客户端，提供本机 Web 配置、FFA Hub 配对、消息收发和折叠社交工具",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "main": "./src/index.mjs",
   "exports": {
@@ -30,6 +30,7 @@
     "dsh": "^0.1.1-rc.2 || ^0.2.2-rc.1"
   },
   "files": [
+    "NOTICE",
     "src/*.mjs",
     "web",
     "lib",
