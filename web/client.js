@@ -10,6 +10,7 @@ window.__ModuleLoader__.load({
     }
     return {inject:['slots'],apply(ctx) {
       ctx.slots.inject('plugins.bundle.config',()=>ctx.slots.register({name:'plugins.bundle.config',key:'dsh-plugin-starpost'},Panel));
+      ctx.slots.inject('settings.section',()=>ctx.slots.register({name:'settings.section',id:'starpost',order:40,label:()=>'星邮'},Panel));
       ctx.slots.inject('settings.plugins.tab',()=>ctx.slots.register({name:'settings.plugins.tab',id:'starpost',order:40,label:()=>'星邮'},Panel));
     }};
   }

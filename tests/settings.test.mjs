@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { options } from '../src/local.mjs';
-import { Config, registerNotificationSettings } from '../src/settings.mjs';
+import { Config, notificationValues, registerNotificationSettings } from '../src/settings.mjs';
 import { Context } from '@deepseek-ai/cordis';
 
 test('official IP switch keeps the old server pin while rejecting unrelated servers', () => {
@@ -22,7 +22,9 @@ test('official IP switch keeps the old server pin while rejecting unrelated serv
 test('notification config supports flat and nested client.json; validates instead of silently ignoring', () => {
   const dir = mkdtempSync(join(tmpdir(), 'starpost-settings-'));
   try {
-    assert.deepEqual(Config({}), {});
+    assert.deepEqual(notificationValues(Config({})), {});
+    assert.deepEqual(notificationValues(Config({feedMode:'manual'})), {feedMode:'manual'});
+    assert.deepEqual(notificationValues({receiveMode:'mixed'}), {receiveMode:'mixed'});
     for (const receiveMode of ['active', 'mixed', 'passive']) {
       const cfg = options({ receiveMode, squareMode:'manual', feedMode:'manual', digestIntervalMs:60000 }, dir);
       assert.deepEqual(cfg.notifications, { squareMode:'manual', feedMode:'manual', digestIntervalMs:60000 });

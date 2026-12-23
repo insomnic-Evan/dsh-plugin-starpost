@@ -59,6 +59,46 @@ test('first-use file configuration, stale writes, alternate account recovery, an
   assert.equal(loadSettings(dir).preserve,'existing');
 });
 
+test('DSH 0.3 profile edits use live form revisions and fall back to client.json after reset',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'starpost-form-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  writeFileSync(join(dir,'client.json'),JSON.stringify({feedMode:'digest'}));
+  const descriptor={ns:plugin.name,applies:'live',revision:0,value:{feedMode:'manual'}};
+  const service={describe:()=>[descriptor],update(ns,patch,revision){
+    assert.equal(ns,descriptor.ns);
+    assert.equal(revision,descriptor.revision);
+    Object.assign(descriptor.value,patch);
+    descriptor.revision++;
+  }};
+  const run=makePanel({dir,entry:{feedMode:'manual'},sessions:()=>[],nativeSettings:()=>service,
+    runtime:()=>({cfg:options({feedMode:'manual'},dir)}),withWorld:fn=>fn(makeWorld(dir,loadSettings(dir)))});
+  const initial=await run('state');
+  assert.equal(initial.saved.feedMode,'manual');
+  await run('save',{section:'notify',values:{feedMode:'realtime'},revision:initial.revision});
+  const saved=await run('state');
+  assert.equal(saved.saved.feedMode,'realtime');
+  assert.equal(saved.active.feedMode,'manual');
+  assert.equal(saved.pendingRestart,true);
+  await assert.rejects(run('save',{section:'notify',values:{feedMode:'manual'},revision:initial.revision}),/其他页面/);
+  descriptor.value={};descriptor.revision++;
+  assert.equal((await run('state')).saved.feedMode,'digest');
+});
+
+test('DSH 0.3 persisted and live sessions keep IDs, titles and subagent boundaries',async()=>{
+  const services={
+    sessionPersistence:{list:async()=>[
+      {header:{id:'stored',agentPreset:'bot'}}, {header:{id:'live'}}, {header:{id:'child',origin:'subagent'}},
+      {id:'legacy',title:'旧会话'}, {header:{}}, {id:'hidden'},
+    ]},
+    sessions:{list:()=>[{id:'live',header:{id:'live'}},{id:'hidden',header:{id:'hidden',origin:'subagent'}}]},
+    sessionTitle:{get:session=>({title:'名称 '+session.id})},
+  };
+  const agents={list:()=>['child','hidden','extra','live'].map(id=>({id}))};
+  assert.deepEqual(await plugin.listBindableSessions(services,agents),[
+    {id:'stored',title:'bot'}, {id:'live',title:'名称 live'}, {id:'legacy',title:'旧会话'}, {id:'extra',title:''},
+  ]);
+});
+
 test('official DSH web gateway and settings store save, persist across remount, and serve the browser', {skip:!process.env.DSH_SETTINGS_TEST_MODULES,timeout:60000},async t=>{
   const require=createRequire(join(resolve(process.env.DSH_SETTINGS_TEST_MODULES),'../package.json'));
   const load=name=>import(pathToFileURL(require.resolve('@deepseek-ai/'+name)));

@@ -40,7 +40,9 @@ export function makePanel({dir, sessions, runtime, nativeSettings, withWorld, en
   async function config() {
     const file = loadSettings(dir), service = nativeSettings();
     const descriptor = service && (await service.describe()).find(d => d.ns === settingsNamespace);
-    const resolved=options({...file,...entry,...descriptor?.user},dir);
+    // A live form can also clear an override while this panel stays mounted.
+    const profile = descriptor?.applies === 'live' ? descriptor.value : {...entry,...descriptor?.user};
+    const resolved=options({...file,...profile},dir);
     const saved=project(resolved);
     return {file, descriptor, service, saved, resolved, revision:digest([file, saved, descriptor?.revision ?? null])};
   }
@@ -75,7 +77,7 @@ export function makePanel({dir, sessions, runtime, nativeSettings, withWorld, en
         if (body.revision !== cfg.revision) throw error('设置已在其他页面修改，请重新载入后再保存。',409);
         if (body.section==='account') {
           const list = await sessions();
-          if (!list.some(s=>s.id===body.sessionId) && (!cfg.file.sessionId || cfg.file.sessionId !== body.sessionId)) throw error('请选择当前 DSH 中的会话');
+          if (typeof body.sessionId !== 'string' || !body.sessionId.trim() || (!list.some(s=>s.id===body.sessionId) && cfg.file.sessionId !== body.sessionId)) throw error('请选择当前 DSH 中的会话');
           saveSettings(dir,{...cfg.file,sessionId:body.sessionId});
           return {};
         }
